@@ -1,79 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Upper Haugh Weather</title>
-  
-  <!-- =========================================================
-       SEPARATED PWA ELEMENTS
-       Copy the contents below into 'manifest.json' and 'sw.js'
-       when exporting to your own web server.
-       ========================================================= -->
-  
-  <script id="pwa-manifest" type="application/json">
-  {
-    "name": "Upper Haugh Weather",
-    "short_name": "UH Weather",
-    "start_url": "/",
-    "display": "standalone",
-    "background_color": "#111827",
-    "theme_color": "#1e374d",
-    "icons": [
-      {
-        "src": "https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png",
-        "sizes": "512x512",
-        "type": "image/png"
-      }
-    ]
-  }
-  </script>
-
-  <script id="pwa-sw" type="text/plain">
-  const CACHE_NAME = 'uh-weather-v1';
-  const ASSETS_TO_CACHE = ['/'];
-
-  self.addEventListener('install', event => {
-      event.waitUntil(
-          caches.open(CACHE_NAME).then(cache => {
-              return cache.addAll(ASSETS_TO_CACHE);
-          })
-      );
-  });
-
-  self.addEventListener('fetch', event => {
-      event.respondWith(
-          caches.match(event.request).then(response => {
-              return response || fetch(event.request);
-          })
-      );
-  });
-  </script>
 
   <!-- PWA & Mobile Meta Tags -->
-  <meta name="theme-color" content="#1e374d">
-  <link id="manifest-link" rel="manifest" href="#"> <!-- Dynamically injected below -->
-  <link rel="icon" type="image/png" href="https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png">
-  <link rel="apple-touch-icon" href="https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="UH Weather">
+  <meta name="theme-color" content="#1e374d" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png" />
+  <link rel="apple-touch-icon" href="https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UH Weather" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
+
   <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  
+
   <!-- Leaflet CSS & JS for Radar Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- Chart.js for Historical Data -->
+  <!-- Chart.js for Rain Banner Chart -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
-    /* --- Font Setup (Aptos) --- */
     @font-face {
       font-family: 'Aptos';
       src: url('https://cdn-eu.fusedframe.co.uk/fonts/aptos/aptos-regular.woff2') format('woff2');
@@ -87,14 +41,13 @@
       font-style: normal;
     }
 
-    /* --- Color Variables --- */
     :root {
       --bg: #111827;
       --bg-end: #1e374d;
       --general-text: #ffffff;
       --header-color: #94fdf8;
-      --card-bg: rgba(30, 55, 77, 0.5);
-      --border: rgba(148, 253, 248, 0.2);
+      --card-bg: rgba(30, 55, 77, 0.55);
+      --border: rgba(148, 253, 248, 0.22);
       --sec: #94fdf8;
       --sec-light: rgba(148, 253, 248, 0.7);
       --nav-bg: rgba(17, 24, 39, 0.95);
@@ -105,16 +58,15 @@
       --bg-end: #000000;
       --general-text: #ffffff;
       --header-color: #ffffff;
-      --card-bg: rgba(18, 18, 18, 0.75);
-      --border: rgba(255, 255, 255, 0.1);
+      --card-bg: rgba(18, 18, 18, 0.8);
+      --border: rgba(255, 255, 255, 0.14);
       --sec: #ffffff;
       --sec-light: rgba(255, 255, 255, 0.8);
-      --nav-bg: rgba(0, 0, 0, 0.95);
+      --nav-bg: rgba(0, 0, 0, 0.96);
     }
 
-    /* --- Base Styles --- */
     body {
-      font-family: 'Aptos', sans-serif;
+      font-family: 'Aptos', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       color: var(--general-text);
       margin: 0;
@@ -130,13 +82,11 @@
       inset: 0;
       background-image: linear-gradient(135deg, #111827 0%, #1e374d 100%);
       z-index: -2;
-      transition: opacity 0.8s ease;
+      transition: opacity 0.6s ease;
       opacity: 1;
     }
 
-    body.amoled-mode::before {
-      opacity: 0;
-    }
+    body.amoled-mode::before { opacity: 0; }
 
     body::after {
       content: "";
@@ -146,76 +96,55 @@
       z-index: -3;
     }
 
-    /* --- Glassmorphism Cards --- */
     .weather-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 1.5rem;
-      padding: 1.5rem;
+      padding: 1.35rem 1.5rem;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-      transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.5s ease;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.4s ease;
     }
 
-    .weather-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
-    }
+    .weather-card h2 { color: var(--header-color); }
 
-    .weather-card h2 {
-      color: var(--header-color);
-      transition: color 0.5s ease;
-    }
-
-    /* --- Scrollable Content --- */
     .scrollable-x {
       overflow-x: auto;
-      scrollbar-width: none;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 253, 248, 0.35) transparent;
     }
-    .scrollable-x::-webkit-scrollbar { display: none; }
+    .scrollable-x::-webkit-scrollbar { height: 6px; }
+    .scrollable-x::-webkit-scrollbar-thumb {
+      background: rgba(148, 253, 248, 0.35);
+      border-radius: 9999px;
+    }
 
-    /* --- Bottom Navigation Menu --- */
     .bottom-nav {
       background-color: var(--nav-bg);
       border-top: 1px solid var(--border);
-      padding-bottom: env(safe-area-inset-bottom, 0px); /* iOS Safe Area */
-      transition: background-color 0.5s ease;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    .tab-btn {
-      color: rgba(255, 255, 255, 0.5);
-      transition: all 0.3s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .tab-btn.active {
-      color: var(--sec);
-    }
+    .tab-btn { color: rgba(255, 255, 255, 0.55); transition: all 0.25s ease; }
+    .tab-btn.active { color: var(--sec); }
     .tab-btn.active i {
-      transform: translateY(-3px) scale(1.15);
+      transform: translateY(-2px) scale(1.12);
       text-shadow: 0 0 12px var(--sec-light);
     }
-    .tab-btn i {
-      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
 
-    /* --- Location Buttons --- */
-    .loc-btn {
-      color: rgba(255, 255, 255, 0.6);
-      transition: all 0.3s ease;
-    }
-    .loc-btn.active {
-      background: var(--sec);
-      color: #111827;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    }
-    .loc-btn:hover:not(.active) {
-      color: #ffffff;
-    }
+    .loc-btn { color: rgba(255, 255, 255, 0.65); transition: all 0.25s ease; }
+    .loc-btn.active { background: var(--sec); color: #111827; }
 
-    /* --- Progress Bars & Hourly/Daily Specifics --- */
+    .pill-active { background: var(--sec); color: #111827; }
+    .pill-idle { color: rgba(255, 255, 255, 0.65); }
+
     .progress-bar-container {
       width: 100%;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       border-radius: 9999px;
       height: 8px;
       margin-top: 0.75rem;
@@ -224,403 +153,468 @@
     .progress-bar {
       height: 100%;
       width: 0;
-      background: var(--sec);
       border-radius: 9999px;
-      box-shadow: 0 0 8px var(--sec-light);
-      transition: width 1s ease-out, background 0.5s;
+      transition: width 0.8s ease-out;
     }
 
     .hourly-time { display: flex; gap: 4px; align-items: baseline; font-size: 0.9rem; }
     .hourly-time .time { font-weight: 700; color: var(--sec); }
     .hourly-time .ampm { font-size: 0.75rem; color: var(--sec-light); }
-    .bar { width: 4px; margin: 0 2px; background: #63b3ed; display: inline-block; border-radius: 3px; }
 
-    /* --- Loading Spinner --- */
     .loading-spinner {
-      border: 4px solid rgba(148, 253, 248, 0.3);
+      border: 4px solid rgba(148, 253, 248, 0.25);
       border-top: 4px solid var(--sec);
       border-radius: 50%;
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       animation: spin 1s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Radar Map Container */
     #radar-map {
-      height: 500px;
+      height: 460px;
       width: 100%;
       border-radius: 1rem;
       z-index: 10;
-      background: rgba(0,0,0,0.5);
+      background: rgba(0, 0, 0, 0.5);
+    }
+    @media (max-width: 640px) {
+      #radar-map { height: 340px; }
     }
   </style>
 </head>
 
 <body>
-  <!-- Loading State -->
-  <div id="loading" class="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center z-50 transition-opacity duration-500">
-    <div class="loading-spinner mb-4"></div>
-    <p class="text-white/70 tracking-widest text-sm uppercase">Syncing Atmospheric Data</p>
+  <!-- Connectivity Banner Popup -->
+  <div id="connectivity-popup" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl rounded-2xl border border-amber-300/40 bg-slate-950/95 backdrop-blur-xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 text-sm">
+      <i id="connectivity-icon" class="fa-solid fa-wifi text-amber-300 text-lg shrink-0"></i>
+      <div>
+        <p id="connectivity-title" class="font-bold text-white">Connection issue</p>
+        <p id="connectivity-detail" class="text-xs text-white/70">Showing last cached forecast.</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="connectivity-retry" class="px-3 py-1.5 rounded-lg bg-[var(--sec)] text-gray-950 text-xs font-bold hover:opacity-90">Retry</button>
+      <button id="connectivity-dismiss" class="px-2 py-1.5 rounded-lg text-white/60 hover:text-white text-xs" aria-label="Dismiss">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
   </div>
-  
-  <div id="error" class="hidden fixed inset-0 z-50 bg-black bg-opacity-90 flex flex-col items-center justify-center text-red-400 font-bold p-4 text-center">
+
+  <!-- Update Available Toast -->
+  <div id="update-toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 rounded-2xl border border-[var(--border)] bg-slate-950/95 backdrop-blur-xl px-4 py-3 shadow-2xl flex items-center gap-3 text-sm">
+    <span class="text-white">A new version of Upper Haugh Weather is ready.</span>
+    <button id="reload-sw-btn" class="px-3 py-1 rounded-lg bg-[var(--sec)] text-gray-950 font-bold text-xs">Reload</button>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading" class="fixed inset-0 bg-black/80 flex flex-col items-center justify-center z-50">
+    <div class="loading-spinner mb-4"></div>
+    <p class="text-white/75 tracking-widest text-xs uppercase">Syncing Atmospheric Data</p>
+  </div>
+
+  <!-- Error Overlay -->
+  <div id="error" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center text-red-300 font-bold p-4 text-center">
     <i class="fa-solid fa-triangle-exclamation text-4xl mb-4"></i>
-    <p>Unable to load weather data.</p>
+    <p>Unable to load weather data and no cached forecast is available.</p>
     <button onclick="fetchWeather()" class="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600">Retry</button>
   </div>
 
-  <div class="absolute top-4 right-4 md:top-8 md:right-8 z-40 flex gap-3">
-    <!-- Unit Toggle -->
-    <div class="flex bg-black/30 rounded-full p-1 border border-white/10 backdrop-blur-md items-center">
-      <button id="unit-c" class="px-3 py-1 rounded-full text-sm font-bold transition-all">°C</button>
-      <button id="unit-f" class="px-3 py-1 rounded-full text-sm font-bold transition-all">°F</button>
+  <!-- Top Controls -->
+  <div class="w-full max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-3 z-40">
+    <div class="hidden md:flex bg-black/35 rounded-full p-1 border border-white/10 backdrop-blur-md gap-1">
+      <button class="tab-btn active px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-2" data-target="view-dashboard">
+        <i class="fa-solid fa-house"></i> Home
+      </button>
+      <button class="tab-btn px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-2" data-target="view-map">
+        <i class="fa-solid fa-map-location-dot"></i> Radar
+      </button>
     </div>
-    <!-- Theme Toggle -->
-    <button id="amoled-toggle" class="bg-black/30 border border-white/10 backdrop-blur-md text-white p-2 w-10 h-10 rounded-full hover:bg-white/10 transition duration-300 flex items-center justify-center">
-      <i id="theme-icon" class="fa-regular fa-moon text-lg"></i>
-    </button>
+
+    <div class="flex flex-wrap items-center gap-2 ml-auto">
+      <div class="flex bg-black/35 rounded-full p-1 border border-white/10 backdrop-blur-md items-center">
+        <button id="unit-c" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all">°C</button>
+        <button id="unit-f" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all">°F</button>
+      </div>
+      <div class="flex bg-black/35 rounded-full p-1 border border-white/10 backdrop-blur-md items-center">
+        <button id="speed-mph" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all">mph</button>
+        <button id="speed-kmh" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all">km/h</button>
+      </div>
+      <button id="amoled-toggle" class="bg-black/35 border border-white/10 backdrop-blur-md text-white w-9 h-9 rounded-full hover:bg-white/10 transition flex items-center justify-center" title="Toggle AMOLED mode">
+        <i id="theme-icon" class="fa-regular fa-moon text-sm"></i>
+      </button>
+    </div>
   </div>
 
-  <!-- Note: Added pb-24 padding to ensure scroll doesn't hide behind bottom nav -->
-  <main id="weather-app" class="hidden w-full max-w-5xl mx-auto relative pt-16 md:pt-12 flex-1 flex flex-col gap-5 p-4 pb-24">
-    
-    <!-- Data Unavailable State -->
-    <div id="data-unavailable" class="hidden flex-col items-center justify-center p-8 mt-10 weather-card text-center border-yellow-500/30">
+  <main id="weather-app" class="hidden w-full max-w-5xl mx-auto flex-1 flex flex-col gap-5 p-4 pb-24 md:pb-12">
+    <div id="data-unavailable" class="hidden flex-col items-center justify-center p-8 mt-6 weather-card text-center border-yellow-500/30">
       <i class="fa-solid fa-satellite-dish text-5xl text-yellow-400 mb-4 animate-pulse"></i>
       <h2 class="text-2xl font-bold text-white mb-2">Data Temporarily Unavailable</h2>
-      <p class="text-white/70 max-w-md mx-auto">We're unable to retrieve the latest atmospheric readings from the local sensors right now. Please check back shortly.</p>
+      <p class="text-white/70 max-w-md mx-auto">Unable to retrieve atmospheric readings for this location right now.</p>
     </div>
 
-    <!-- Header & Controls Wrapper -->
-    <div class="flex flex-col items-center gap-4 mb-4 border-b border-white/10 pb-6 transition-all duration-500">
-      <p id="current-date" class="text-base font-semibold text-white/80"></p>
-      
-      <!-- Location Pill Selector -->
-      <div class="flex justify-center w-full">
-        <div class="flex gap-2 weather-card !p-1.5 !mb-0 rounded-full inline-flex border border-white/10 shadow-lg">
-          <button class="loc-btn active px-6 py-2 rounded-full text-sm font-bold" data-loc="upper_haugh">Upper Haugh</button>
-          <button class="loc-btn px-6 py-2 rounded-full text-sm font-bold" data-loc="rotherham">Rotherham</button>
-        </div>
+    <!-- Header, Freshness Badge & Location Switcher -->
+    <div id="app-header" class="flex flex-col items-center gap-3 pb-5 border-b border-white/10">
+      <p id="current-date" class="text-sm sm:text-base font-semibold text-white/80"></p>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span id="freshness-badge" class="px-3 py-1 rounded-full font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+          Live
+        </span>
+        <span id="last-updated" class="text-white/65">Updated: --</span>
+      </div>
+
+      <div class="flex gap-2 weather-card !p-1.5 rounded-full inline-flex border border-white/10 shadow-lg">
+        <button class="loc-btn active px-5 py-1.5 rounded-full text-sm font-bold" data-loc="upper_haugh">Upper Haugh</button>
+        <button class="loc-btn px-5 py-1.5 rounded-full text-sm font-bold" data-loc="rotherham">Rotherham</button>
       </div>
     </div>
 
     <!-- ==================== VIEW: DASHBOARD ==================== -->
     <div id="view-dashboard" class="flex flex-col gap-5 view-section">
-      
-      <!-- Current Weather Overview -->
-      <section class="text-center mb-4">
-        <h1 id="display-location" class="text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight transition-all duration-500">Upper Haugh</h1>
-        <p id="current-temp" class="text-7xl font-light my-2 leading-none text-white transition-all duration-500">--°</p>
-        <p id="weather-description" class="text-2xl capitalize font-medium text-white opacity-90 transition-all duration-500">...</p>
-        <p id="feels-like" class="text-lg opacity-70 mt-1 transition-all duration-500">Feels like: --°</p>
+      <!-- Current Hero -->
+      <section class="text-center mb-1">
+        <h1 id="display-location" class="text-4xl md:text-5xl font-bold text-white mb-2 tracking-tight">Upper Haugh</h1>
+        <p id="current-temp" class="text-7xl font-light my-1 leading-none text-white">--°</p>
+        <p id="weather-description" class="text-2xl capitalize font-medium text-white/90">...</p>
+        <p id="feels-like" class="text-base text-white/70 mt-1">Feels like: --°</p>
       </section>
 
-      <!-- Main content grid -->
+      <!-- Conditional Rain / Snow / Sleet Banner -->
+      <section id="rain-alert-banner" class="hidden weather-card border-sky-300/40 bg-sky-950/50">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-cloud-showers-heavy text-2xl text-sky-300"></i>
+            <div>
+              <h2 id="rain-banner-title" class="text-lg font-bold !text-sky-200">Rain in progress</h2>
+              <p id="rain-banner-summary" class="text-sm text-white/80">Checking 60-minute radar outlook...</p>
+            </div>
+          </div>
+          <span id="rain-banner-peak" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-400/20 text-sky-200 self-start sm:self-center">Peak: -- mm/h</span>
+        </div>
+        <div class="w-full h-44 relative bg-black/25 rounded-xl p-2 border border-white/10">
+          <canvas id="rainBannerChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Main Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-        
-        <!-- Left Column (Hourly & Daily Forecasts) -->
+        <!-- Left Column -->
         <div class="flex flex-col gap-5">
-          <!-- Hourly Forecast Card -->
+          <!-- Next 60 Minutes -->
+          <section class="weather-card !mb-0">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xl font-semibold flex items-center">
+                <i class="fa-solid fa-stopwatch mr-3 opacity-80"></i>Next 60 Minutes
+              </h2>
+              <span id="minutely-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-white/85">--</span>
+            </div>
+            <p id="minutely-headline" class="text-sm text-white/85 mb-3">--</p>
+            <div id="minutely-windows" class="grid grid-cols-3 gap-2 text-center"></div>
+          </section>
+
+          <!-- Hourly Forecast -->
           <section class="weather-card !mb-0">
             <h2 class="text-xl font-semibold flex items-center mb-2">
               <i class="fa-solid fa-hourglass-start mr-3 opacity-80"></i>Hourly Forecast
             </h2>
-            <p id="hourly-summary" class="text-sm opacity-80 mb-2 border-b border-white border-opacity-10 pb-2"></p>
-            <div id="hourly-forecast" class="flex scrollable-x space-x-4 py-2 snap-x"></div>
+            <p id="hourly-summary" class="text-sm text-white/80 mb-2 border-b border-white/10 pb-2"></p>
+            <div id="hourly-forecast" class="flex scrollable-x space-x-3 py-2"></div>
           </section>
 
-          <!-- 8-Day Forecast Card -->
-          <section class="weather-card flex-grow h-full !mb-0">
-            <h2 class="text-xl font-semibold flex items-center mb-4">
-              <i class="fa-solid fa-calendar-days mr-3 opacity-80"></i>8 Day Forecast
+          <!-- 8-Day Forecast -->
+          <section class="weather-card flex-grow !mb-0">
+            <h2 class="text-xl font-semibold flex items-center mb-3">
+              <i class="fa-solid fa-calendar-days mr-3 opacity-80"></i>8-Day Forecast
             </h2>
-            <div class="flex justify-between text-sm opacity-70 mb-2 px-3 border-b border-opacity-30 border-current pb-1">
+            <div class="flex justify-between text-xs sm:text-sm text-white/70 mb-2 px-2 border-b border-white/20 pb-1">
               <span class="w-2/5">Day</span>
-              <span class="w-1/5 text-center">Low</span>
-              <span class="w-1/5 text-center">High</span>
-              <span class="w-1/5 text-right">Rain (<i class="fa-solid fa-droplet"></i>)</span>
+              <span class="w-1/6 text-center">Low</span>
+              <span class="w-1/6 text-center">High</span>
+              <span class="w-1/4 text-right">Precip</span>
             </div>
             <div id="daily-forecast" class="flex flex-col space-y-1"></div>
           </section>
         </div>
 
-        <!-- Right Column (Details) -->
+        <!-- Right Column -->
         <div class="flex flex-col gap-5 content-start">
-          
-          <!-- Weather Alerts Card -->
-          <section id="weather-alerts-section" class="weather-card !mb-0 hidden">
-            <h2 class="text-xl font-semibold flex items-center mb-2" style="color: #fde047;">
-              <i class="fa-solid fa-bell mr-3"></i>Weather Alerts
-            </h2>
-            <div id="weather-alerts-content"></div>
-          </section>
-
-          <!-- Precipitation Card -->
           <section class="weather-card flex flex-row justify-between items-center !mb-0">
-            <h2 class="text-lg font-semibold flex items-center opacity-90"><i class="fa-solid fa-cloud-rain mr-3"></i>Precipitation</h2>
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-cloud-rain mr-3"></i>Precipitation</h2>
             <div class="text-right">
               <p id="precip-now" class="text-xl font-medium text-white">-- mm</p>
-              <p id="precip-chance" class="text-sm opacity-70">--% chance</p>
+              <p id="precip-chance" class="text-sm text-white/70">--% chance</p>
             </div>
           </section>
 
-          <!-- Humidity Card -->
           <section class="weather-card flex flex-row justify-between items-center !mb-0">
-            <h2 class="text-lg font-semibold flex items-center opacity-90"><i class="fa-solid fa-droplet mr-3"></i>Humidity</h2>
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-droplet mr-3"></i>Humidity & Dew Point</h2>
             <div class="text-right">
               <p id="humidity-value" class="text-xl font-medium text-white">--%</p>
-              <p id="humidity-status" class="text-sm opacity-70">--</p>
+              <p id="dew-point-value" class="text-sm text-white/70">Dew point: --°</p>
             </div>
           </section>
 
-          <!-- Wind Card -->
           <section class="weather-card flex flex-row justify-between items-center !mb-0">
-            <h2 class="text-lg font-semibold flex items-center opacity-90"><i class="fa-solid fa-wind mr-3"></i>Wind</h2>
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-wind mr-3"></i>Wind & Gusts</h2>
             <div class="text-right">
               <p id="wind-speed" class="text-xl font-medium text-white">-- mph</p>
-              <p id="wind-direction" class="text-sm opacity-70">--</p>
+              <p id="wind-direction" class="text-sm text-white/70">-- · Gusts --</p>
             </div>
           </section>
 
-          <!-- UV Index Card -->
+          <section class="weather-card flex flex-row justify-between items-center !mb-0">
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-cloud mr-3"></i>Cloud Cover</h2>
+            <div class="text-right">
+              <p id="clouds-value" class="text-xl font-medium text-white">--%</p>
+              <p id="clouds-status" class="text-sm text-white/70">--</p>
+            </div>
+          </section>
+
           <section class="weather-card !mb-0">
             <h2 class="text-xl font-semibold flex items-center justify-center mb-2"><i class="fa-solid fa-sun mr-3"></i>UV Index</h2>
             <div class="text-center">
-              <p id="uv-value" class="text-xl font-medium text-white">--</p>
-              <p id="uv-status" class="text-sm opacity-70">--</p>
+              <p id="uv-value" class="text-2xl font-bold text-white">--</p>
+              <p id="uv-status" class="text-sm text-white/75">--</p>
             </div>
             <div class="progress-bar-container">
               <div id="uv-bar" class="progress-bar"></div>
             </div>
-            <p id="uv-advice" class="text-xs opacity-70 mt-3 text-center italic"></p>
+            <p id="uv-advice" class="text-xs text-white/70 mt-3 text-center italic"></p>
           </section>
 
-          <!-- Vis/Pressure Grid -->
           <div class="grid grid-cols-2 gap-5">
-            <!-- Visibility Card -->
-            <section class="weather-card !mb-0 h-full flex flex-col justify-center">
+            <section class="weather-card !mb-0 flex flex-col justify-center">
               <h2 class="text-base font-semibold flex items-center justify-center mb-1"><i class="fa-solid fa-eye mr-2"></i>Visibility</h2>
               <div class="text-center">
                 <p id="visibility-value" class="text-lg font-medium text-white">-- mi</p>
-                <p id="visibility-status" class="text-xs opacity-70">--</p>
+                <p id="visibility-status" class="text-xs text-white/70">--</p>
               </div>
             </section>
 
-            <!-- Pressure Card -->
-            <section class="weather-card !mb-0 h-full flex flex-col justify-center">
+            <section class="weather-card !mb-0 flex flex-col justify-center">
               <h2 class="text-base font-semibold flex items-center justify-center mb-1"><i class="fa-solid fa-gauge-high mr-2"></i>Pressure</h2>
               <div class="text-center">
                 <p id="pressure-value" class="text-lg font-medium text-white">-- hPa</p>
-                <p id="pressure-status" class="text-xs opacity-70">--</p>
+                <p id="pressure-status" class="text-xs text-white/70">--</p>
               </div>
             </section>
           </div>
-          
+
+          <!-- Condensed Sun & Moon (fills right column on desktop) -->
+          <section class="weather-card !mb-0">
+            <h2 class="text-lg font-semibold flex items-center mb-3">
+              <i class="fa-solid fa-moon mr-3 opacity-80"></i>Sun & Moon
+            </h2>
+            <div class="grid grid-cols-2 gap-3 text-center text-sm">
+              <div class="rounded-xl bg-black/20 border border-white/10 p-2.5">
+                <p class="text-xs text-white/65">Sunrise / Sunset</p>
+                <p class="font-semibold text-white mt-0.5">
+                  <span id="sunrise">--</span> · <span id="sunset">--</span>
+                </p>
+              </div>
+              <div class="rounded-xl bg-black/20 border border-white/10 p-2.5">
+                <p class="text-xs text-white/65">Moonrise / Moonset</p>
+                <p class="font-semibold text-white mt-0.5">
+                  <span id="moon-rise">--</span> · <span id="moon-set">--</span>
+                </p>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between px-1 text-sm">
+              <span class="text-white/75">Phase</span>
+              <span class="text-right">
+                <strong id="moon-phase" class="text-white font-bold">--</strong>
+                <span id="moon-illum" class="text-xs text-white/60 ml-1.5">(--%)</span>
+              </span>
+            </div>
+          </section>
         </div>
       </div>
-
-      <!-- Sun & Moon Card -->
-      <section class="weather-card !mb-0">
-        <h2 class="text-xl font-semibold flex items-center mb-4"><i class="fa-solid fa-sun-plant-wilt mr-3 opacity-80"></i>Sun & Moon</h2>
-        <div class="flex flex-col space-y-4">
-          <div class="flex justify-around items-center">
-            <div class="text-center">
-              <h3 class="text-lg font-medium opacity-90">Sunrise</h3>
-              <p id="sunrise" class="opacity-70 text-lg">--</p>
-            </div>
-            <div class="text-center">
-              <h3 class="text-lg font-medium opacity-90">Sunset</h3>
-              <p id="sunset" class="opacity-70 text-lg">--</p>
-            </div>
-          </div>
-          <hr class="border-current opacity-20 my-2" />
-          <div class="flex flex-wrap justify-around items-start">
-            <div class="text-center w-1/3 min-w-[120px] mb-2">
-              <h3 class="text-sm font-medium opacity-90 mb-1">Moonrise</h3>
-              <p id="moon-rise" class="opacity-70">--</p>
-            </div>
-            <div class="text-center w-1/3 min-w-[120px] mb-2">
-              <h3 class="text-sm font-medium opacity-90 mb-1">Moonset</h3>
-              <p id="moon-set" class="opacity-70">--</p>
-            </div>
-            <div class="text-center w-full mt-4">
-              <h3 class="text-lg font-medium opacity-90 mb-1">Moon Phase</h3>
-              <p id="moon-phase" class="text-lg font-bold text-white">--</p>
-              <p id="moon-illum" class="text-sm opacity-50 mt-1">--%</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ==================== VIEW: HISTORY ==================== -->
-    <div id="view-history" class="hidden flex-col gap-5 view-section">
-      <section class="weather-card w-full">
-        <h2 class="text-xl font-semibold flex items-center mb-2">
-          <i class="fa-solid fa-clock-rotate-left mr-3 opacity-80"></i>Historical Trends
-        </h2>
-        <p class="text-sm text-white/60 mb-6">Review the temperature trends for the upcoming days.</p>
-        <div class="w-full h-80 relative bg-black/20 rounded-xl p-2 border border-white/5">
-          <canvas id="historyChart"></canvas>
-        </div>
-      </section>
     </div>
 
     <!-- ==================== VIEW: RADAR MAP ==================== -->
     <div id="view-map" class="hidden flex-col gap-5 view-section">
-      <section class="weather-card w-full p-2 sm:p-5">
-        <div class="flex items-center justify-between mb-4 px-2">
+      <section class="weather-card w-full p-3 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
           <h2 class="text-xl font-semibold flex items-center">
-            <i class="fa-solid fa-map-location-dot mr-3 opacity-80"></i>Live Rain Radar
+            <i class="fa-solid fa-map-location-dot mr-3 opacity-80"></i>Rain Radar
           </h2>
-          <span class="text-xs font-semibold bg-[var(--sec)] text-gray-900 px-3 py-1 rounded-full shadow">Live Data</span>
+          <div class="flex items-center gap-2">
+            <button id="radar-play-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-[var(--sec)] text-gray-950">
+              <i class="fa-solid fa-play mr-1"></i>Play
+            </button>
+            <button id="radar-center-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-white hover:bg-white/20">
+              Centre
+            </button>
+          </div>
         </div>
+
         <div id="radar-map"></div>
-        <p class="text-xs text-center text-white/50 mt-4">Radar mapping provided by RainViewer & Leaflet</p>
+
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+          <p id="radar-frame-label" class="text-xs font-semibold text-[var(--sec)]">Frame: --</p>
+          <input id="radar-scrubber" type="range" min="0" max="0" value="0" class="w-full sm:w-64 accent-[#94fdf8]" />
+        </div>
+        <p id="radar-zoom-note" class="text-xs text-center text-white/55 mt-3">
+          Basemap: CARTO · Radar: RainViewer (native radar tiles scale beyond z7).
+        </p>
       </section>
     </div>
 
-    <section class="text-center mt-6 mb-4">
+    <section class="text-center mt-4 mb-2">
       <img src="https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/bannerlogo-transparent.png" alt="Upper Haugh Weather Logo" class="mx-auto max-w-xs w-full h-auto opacity-80" />
     </section>
 
-    <footer class="text-center text-sm p-4 opacity-60">
+    <footer class="text-center text-sm p-4 text-white/60">
       <p class="font-bold">Upper Haugh Weather</p>
-      <p class="text-xs mt-1">Data from Open Weather Map</p>
+      <p class="text-xs mt-1">Data from OpenWeather via Upper Haugh Weather API</p>
       <p class="mt-2">
-        <a href="https://adlaidyson.co.uk" class="underline hover:opacity-100 transition" target="_blank">Made by Adlai Dyson | Fused Frame Photography</a>
+        <a href="https://adlaidyson.co.uk" class="underline hover:text-white transition" target="_blank" rel="noopener">Made by Adlai Dyson | Fused Frame Photography</a>
       </p>
     </footer>
   </main>
 
-  <!-- ==================== APP BOTTOM MENU ==================== -->
-  <nav class="bottom-nav fixed bottom-0 left-0 w-full backdrop-blur-xl z-50 flex justify-around shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
-    <button class="tab-btn active flex flex-col items-center justify-center p-3 w-full hover:bg-white/5 transition" data-target="view-dashboard">
+  <!-- Mobile Bottom Nav -->
+  <nav class="md:hidden bottom-nav fixed bottom-0 left-0 w-full backdrop-blur-xl z-50 flex justify-around shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+    <button class="tab-btn active flex flex-col items-center justify-center p-3 w-full" data-target="view-dashboard">
       <i class="fa-solid fa-house text-xl mb-1"></i>
       <span class="text-[10px] font-bold uppercase tracking-wider">Home</span>
     </button>
-    <button class="tab-btn flex flex-col items-center justify-center p-3 w-full hover:bg-white/5 transition" data-target="view-history">
-      <i class="fa-solid fa-clock-rotate-left text-xl mb-1"></i>
-      <span class="text-[10px] font-bold uppercase tracking-wider">History</span>
-    </button>
-    <button class="tab-btn flex flex-col items-center justify-center p-3 w-full hover:bg-white/5 transition" data-target="view-map">
+    <button class="tab-btn flex flex-col items-center justify-center p-3 w-full" data-target="view-map">
       <i class="fa-solid fa-map-location-dot text-xl mb-1"></i>
       <span class="text-[10px] font-bold uppercase tracking-wider">Radar</span>
     </button>
   </nav>
 
   <script>
-    // --- Dynamic PWA Injection ---
-    // Extracting the defined PWA elements and generating Blobs to ensure compatibility 
-    // with this single-file preview environment while mimicking separate files.
-    const manifestStr = document.getElementById('pwa-manifest').textContent;
-    const manifestBlob = new Blob([manifestStr], { type: 'application/json' });
-    document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        const swStr = document.getElementById('pwa-sw').textContent;
-        const swBlob = new Blob([swStr], { type: 'application/javascript' });
-        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-      });
-    }
-
-    // --- State & Config ---
     const API_BASE = 'https://v2-api.upperhaughweather.uk';
-    const getApiUrl = (loc) => `${API_BASE}?location=${loc}`;
+    const CARTO_API_KEY = 'cb1_2yuc_1_750cab16d8bc76d62dae3303';
+    const LOC_COORDS = {
+      upper_haugh: { name: 'Upper Haugh', lat: 53.47, lon: -1.36 },
+      rotherham: { name: 'Rotherham', lat: 53.43, lon: -1.36 }
+    };
+    const CACHE_KEY_PREFIX = 'uhw_cache_v2_';
 
     let state = {
       location: localStorage.getItem('weather_loc') || 'upper_haugh',
       unit: localStorage.getItem('weather_unit') || 'C',
+      speedUnit: localStorage.getItem('weather_speed_unit') || 'mph'
     };
 
-    let weatherDataCache = null; 
-    let historyChartInstance = null;
+    let weatherDataCache = null;
+    let isCachedData = false;
+    let rainBannerChartInstance = null;
+
     let leafletMapInstance = null;
-    let radarLayer = null;
+    let radarFrames = [];
+    let radarLayers = [];
+    let radarIndex = 0;
+    let radarTimer = null;
+    let pendingWorker = null;
 
-    updateUnitUI();
-
-    // --- Tab Switching Logic (Bottom Menu) ---
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        // Remove active state
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        
-        // Add active state to clicked
-        const targetBtn = e.currentTarget;
-        targetBtn.classList.add('active');
-        
-        // Hide all views and scroll to top
-        document.querySelectorAll('.view-section').forEach(view => {
-          view.classList.add('hidden');
-        });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        
-        // Show target view
-        const targetId = targetBtn.getAttribute('data-target');
-        const targetView = document.getElementById(targetId);
-        targetView.classList.remove('hidden');
-
-        // Render components if they became visible
-        if (targetId === 'view-map') {
-            initRadarMap();
-        } else if (targetId === 'view-history' && weatherDataCache) {
-            renderHistoryChart(weatherDataCache);
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('/sw.js');
+          if (reg.waiting) {
+            pendingWorker = reg.waiting;
+            document.getElementById('update-toast').classList.remove('hidden');
+          }
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                pendingWorker = nw;
+                document.getElementById('update-toast').classList.remove('hidden');
+              }
+            });
+          });
+        } catch (err) {
+          console.warn('SW registration failed:', err);
         }
       });
+      navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+    }
+    document.getElementById('reload-sw-btn').addEventListener('click', () => {
+      if (pendingWorker) pendingWorker.postMessage({ type: 'SKIP_WAITING' });
+      else window.location.reload();
     });
 
-    // --- STREAMING_CHUNK:Theming & Helpers ---
-    const toggle = document.getElementById('amoled-toggle');
-    const icon = document.getElementById('theme-icon');
+    // --- Connectivity Popup ---
+    const popup = document.getElementById('connectivity-popup');
+    function showConnectivityPopup(title, detail, isOffline = true) {
+      document.getElementById('connectivity-icon').className = isOffline
+        ? 'fa-solid fa-wifi text-amber-300 text-lg shrink-0'
+        : 'fa-solid fa-triangle-exclamation text-amber-300 text-lg shrink-0';
+      document.getElementById('connectivity-title').textContent = title;
+      document.getElementById('connectivity-detail').textContent = detail;
+      popup.classList.remove('hidden');
+    }
+    function hideConnectivityPopup() { popup.classList.add('hidden'); }
+    window.addEventListener('offline', () => showConnectivityPopup('You are offline', 'Showing cached forecast data until connection returns.', true));
+    window.addEventListener('online', () => { hideConnectivityPopup(); fetchWeather(); });
+    document.getElementById('connectivity-retry').addEventListener('click', fetchWeather);
+    document.getElementById('connectivity-dismiss').addEventListener('click', hideConnectivityPopup);
 
+    // --- Theme & Units ---
+    const amoledToggle = document.getElementById('amoled-toggle');
+    const themeIcon = document.getElementById('theme-icon');
     function setTheme(val) {
       document.body.classList.toggle('amoled-mode', val);
-      icon.classList.toggle('fa-sun', val);
-      icon.classList.toggle('fa-moon', !val);
-      localStorage.setItem('amoled', val);
+      themeIcon.classList.toggle('fa-sun', val);
+      themeIcon.classList.toggle('fa-moon', !val);
+      localStorage.setItem('amoled', String(val));
     }
-    
-    toggle.addEventListener('click', () => {
-      setTheme(!document.body.classList.contains('amoled-mode'));
-    });
+    amoledToggle.addEventListener('click', () => setTheme(!document.body.classList.contains('amoled-mode')));
     setTheme(localStorage.getItem('amoled') === 'true');
 
-    function convertTemp(c) {
-      if(c === undefined || isNaN(c)) return '--';
-      return state.unit === 'F' ? Math.round(c * 9/5 + 32) : Math.round(c);
+    function syncUnitButtons() {
+      document.getElementById('unit-c').className = `px-2.5 py-1 rounded-full text-xs font-bold transition-all ${state.unit === 'C' ? 'pill-active' : 'pill-idle'}`;
+      document.getElementById('unit-f').className = `px-2.5 py-1 rounded-full text-xs font-bold transition-all ${state.unit === 'F' ? 'pill-active' : 'pill-idle'}`;
+      document.getElementById('speed-mph').className = `px-2.5 py-1 rounded-full text-xs font-bold transition-all ${state.speedUnit === 'mph' ? 'pill-active' : 'pill-idle'}`;
+      document.getElementById('speed-kmh').className = `px-2.5 py-1 rounded-full text-xs font-bold transition-all ${state.speedUnit === 'kmh' ? 'pill-active' : 'pill-idle'}`;
     }
-    
-    function convertSpeed(mph) {
-        if(mph === undefined || isNaN(mph)) return '--';
-        return state.unit === 'F' ? Math.round(mph) : Math.round(mph * 1.60934); 
-    }
+    document.getElementById('unit-c').addEventListener('click', () => { state.unit = 'C'; localStorage.setItem('weather_unit', 'C'); syncUnitButtons(); if (weatherDataCache) renderDashboard(weatherDataCache); });
+    document.getElementById('unit-f').addEventListener('click', () => { state.unit = 'F'; localStorage.setItem('weather_unit', 'F'); syncUnitButtons(); if (weatherDataCache) renderDashboard(weatherDataCache); });
+    document.getElementById('speed-mph').addEventListener('click', () => { state.speedUnit = 'mph'; localStorage.setItem('weather_speed_unit', 'mph'); syncUnitButtons(); if (weatherDataCache) renderDashboard(weatherDataCache); });
+    document.getElementById('speed-kmh').addEventListener('click', () => { state.speedUnit = 'kmh'; localStorage.setItem('weather_speed_unit', 'kmh'); syncUnitButtons(); if (weatherDataCache) renderDashboard(weatherDataCache); });
+    syncUnitButtons();
 
-    function formatTime(ts) {
+    // --- Converters ---
+    function convertTemp(c) {
+      if (typeof c !== 'number' || Number.isNaN(c)) return '--';
+      return state.unit === 'F' ? Math.round(c * 9 / 5 + 32) : Math.round(c);
+    }
+    function msToSpeed(ms) {
+      if (typeof ms !== 'number' || Number.isNaN(ms)) return '--';
+      return state.speedUnit === 'kmh' ? Math.round(ms * 3.6) : Math.round(ms * 2.23694);
+    }
+    function speedLabel() { return state.speedUnit === 'kmh' ? 'km/h' : 'mph'; }
+    function formatDistFromMeters(m) {
+      const val = typeof m === 'number' ? m : 10000;
+      return state.speedUnit === 'kmh' ? `${(val / 1000).toFixed(1)} km` : `${(val / 1609.344).toFixed(1)} mi`;
+    }
+    function formatTimeParts(ts) {
       const d = new Date(ts * 1000);
       let h = d.getHours();
       const m = d.getMinutes();
       const ampm = h >= 12 ? 'PM' : 'AM';
-      h = h % 12;
-      h = h ? h : 12; 
-      return { time: `${h}:${m.toString().padStart(2, '0')}`, ampm: ampm };
+      h = h % 12 || 12;
+      return { time: `${h}:${String(m).padStart(2, '0')}`, ampm };
     }
-
-    function formatDate(ts) {
+    function formatClock(ts) {
       if (!ts) return '--';
-      return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return new Date(ts * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }
-
-    function windDegToCompass(num) {
-      const val = Math.floor((num / 22.5) + 0.5);
-      const arr = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-      return arr[(val % 16)] || '--';
+    function windDegToCompass(deg) {
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      return dirs[Math.floor((deg / 22.5) + 0.5) % 16] || '--';
     }
-
     function getMoonPhase(phase) {
-      if (phase === undefined) return '--';
+      if (typeof phase !== 'number') return '--';
       if (phase === 0 || phase === 1) return 'New Moon';
       if (phase < 0.25) return 'Waxing Crescent';
       if (phase === 0.25) return 'First Quarter';
@@ -630,329 +624,375 @@
       if (phase === 0.75) return 'Last Quarter';
       return 'Waning Crescent';
     }
-
     function getIconClass(id) {
-        if (!id) return 'fa-cloud text-gray-400';
-        if (id < 300) return 'fa-cloud-bolt text-yellow-400';
-        if (id < 600) return 'fa-cloud-showers-heavy text-blue-400';
-        if (id < 700) return 'fa-snowflake text-white';
-        if (id < 800) return 'fa-smog text-gray-300';
-        if (id === 800) return 'fa-sun text-yellow-500';
-        if (id === 801 || id === 802) return 'fa-cloud-sun text-yellow-200';
-        return 'fa-cloud text-gray-400';
+      if (!id) return 'fa-cloud text-gray-300';
+      if (id < 300) return 'fa-cloud-bolt text-yellow-400';
+      if (id < 600) return 'fa-cloud-showers-heavy text-sky-400';
+      if (id < 700) return 'fa-snowflake text-white';
+      if (id < 800) return 'fa-smog text-gray-300';
+      if (id === 800) return 'fa-sun text-yellow-400';
+      if (id === 801 || id === 802) return 'fa-cloud-sun text-yellow-200';
+      return 'fa-cloud text-gray-300';
     }
 
-    // --- STREAMING_CHUNK:Fetching Weather Data ---
-    async function fetchWeather() {
-      document.getElementById('loading').classList.remove('hidden');
-      document.getElementById('error').classList.add('hidden');
-      document.getElementById('weather-app').classList.add('hidden');
-      document.getElementById('data-unavailable').classList.add('hidden');
-      
-      document.getElementById('current-date').parentElement.classList.add('hidden');
-      document.getElementById('view-dashboard').classList.add('hidden');
-
-      try {
-        const res = await fetch(getApiUrl(state.location)).catch(() => null);
-        
-        let weather = null, airPollution = null;
-        
-        if (res && res.ok) {
-           const data = await res.json();
-           
-           if (data.locations && data.locations[state.location]) {
-               weather = data.locations[state.location];
-               airPollution = data.airPollution || (data.locations[state.location].airPollution) || null;
-           } else {
-               weather = data.weather || data;
-               airPollution = data.airPollution || null;
-           }
-        } else {
-            console.warn("v2 API fetch issue, falling back to verified API data structure.");
-            const oldRes = await fetch('https://api.upperhaughweather.uk/weather');
-            if(!oldRes.ok) throw new Error("Both APIs unavailable");
-            const oldData = await oldRes.json();
-            weather = oldData.weather;
-            airPollution = oldData.airPollution;
-        }
-        
-        document.getElementById('loading').classList.add('hidden');
-        document.getElementById('weather-app').classList.remove('hidden');
-
-        if (!weather || !weather.current) {
-            document.getElementById('data-unavailable').classList.remove('hidden');
-            document.getElementById('current-date').parentElement.classList.remove('hidden');
-            return;
-        }
-
-        document.getElementById('current-date').parentElement.classList.remove('hidden');
-        
-        if(document.querySelector('.tab-btn[data-target="view-dashboard"]').classList.contains('active')) {
-            document.getElementById('view-dashboard').classList.remove('hidden');
-        }
-        
-        weatherDataCache = { weather };
-        renderDashboard(weatherDataCache);
-
-      } catch (e) {
-        console.error("API Error:", e);
-        document.getElementById('loading').classList.add('hidden');
-        document.getElementById('error').classList.remove('hidden');
-      }
+    // --- Navigation ---
+    function switchView(targetId) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-target') === targetId));
+      document.querySelectorAll('.view-section').forEach((v) => v.classList.toggle('hidden', v.id !== targetId));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (targetId === 'view-map') initRadarMap();
     }
+    document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchView(btn.getAttribute('data-target'))));
 
-    // --- STREAMING_CHUNK:Rendering Dashboard DOM ---
-    function renderDashboard({ weather }) {
-        if (!weather || !weather.current) return;
-        const curr = weather.current;
-
-        const locName = state.location === 'rotherham' ? 'Rotherham' : 'Upper Haugh';
-        document.getElementById('display-location').textContent = locName;
-
-        const today = new Date();
-        document.getElementById('current-date').textContent = today.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-
-        document.getElementById('current-temp').textContent = convertTemp(curr.temp) + '°';
-        document.getElementById('weather-description').textContent = curr.weather[0].description;
-        document.getElementById('feels-like').textContent = `Feels like: ${convertTemp(curr.feels_like)}°`;
-
-        const alertsSection = document.getElementById('weather-alerts-section');
-        const alertsContent = document.getElementById('weather-alerts-content');
-        alertsContent.innerHTML = '';
-        if (weather.alerts && weather.alerts.length > 0) {
-          alertsSection.classList.remove('hidden');
-          const alert = weather.alerts[0];
-          const level = alert.event.toLowerCase().includes('red') ? 'red' : alert.event.toLowerCase().includes('amber') ? 'amber' : 'yellow';
-          let bgColor = level === 'red' ? '#f87171' : level === 'amber' ? '#fde047' : '#a7f3d0';
-          let textColor = level === 'red' ? '#991b1b' : level === 'amber' ? '#713f12' : '#065f46';
-          
-          alertsContent.innerHTML = `
-           <div class="rounded-xl p-4 shadow-xl transition-all" style="background-color: ${bgColor}; color: ${textColor};">
-               <p class="font-extrabold text-lg">${alert.event}</p>
-               <p class="text-sm mt-1">${alert.description.split('.')[0]}.</p>
-           </div>`;
-        } else {
-          alertsSection.classList.add('hidden');
-        }
-
-        document.getElementById('hourly-summary').textContent = weather.daily?.[0]?.summary || 'Expect typical conditions for the area today.';
-        const hr = document.getElementById('hourly-forecast');
-        let hourlyHTML = '';
-        if (weather.hourly) {
-            weather.hourly.slice(0, 24).forEach((h, i) => {
-              const timeObj = i === 0 ? { time: 'Now', ampm: '' } : formatTime(h.dt);
-              const iconClass = getIconClass(h.weather[0].id);
-              hourlyHTML += `
-               <div class="flex flex-col items-center min-w-[70px] p-2 rounded-lg hover:bg-white/5 transition-colors snap-center">
-                 <div class="hourly-time">
-                   <span class="time">${timeObj.time}</span>
-                   <span class="ampm">${timeObj.ampm}</span>
-                 </div>
-                 <span class="text-3xl mt-2 mb-1"><i class="fa-solid ${iconClass}"></i></span>
-                 <span class="font-bold text-lg">${convertTemp(h.temp)}°</span>
-                 <span class="text-xs capitalize opacity-80 mt-1 text-center leading-tight">${h.weather[0].main}</span>
-                 ${h.pop > 0 ? `<span class="text-xs text-blue-300 font-semibold mt-1">${Math.round(h.pop * 100)}%</span>` : '<span class="text-xs font-medium opacity-0 mt-1">.</span>'}
-               </div>`;
-            });
-            hr.innerHTML = hourlyHTML;
-        }
-
-        const dl = document.getElementById('daily-forecast');
-        let dailyHTML = '';
-        if(weather.daily) {
-            weather.daily.slice(0, 8).forEach((d, index) => {
-              const dt = new Date(d.dt * 1000);
-              const day = index === 0 ? 'Today' : dt.toLocaleDateString(undefined, { weekday: 'short' });
-              const pop = Math.round(d.pop * 100);
-              const rainAmount = Math.round(d.rain || 0);
-              const iconClass = getIconClass(d.weather[0].id);
-
-              dailyHTML += `
-               <div class="flex justify-between items-center px-3 py-3 rounded-xl hover:bg-white/5 transition-colors">
-                 <div class="w-2/5 flex items-center gap-3 font-medium text-white">
-                   <i class="fa-solid ${iconClass} text-lg w-6 text-center"></i>
-                   <span>${day}</span>
-                 </div>
-                 <div class="w-1/5 text-center text-md opacity-70">${convertTemp(d.temp.min)}°</div>
-                 <div class="w-1/5 text-center text-md font-bold text-white">${convertTemp(d.temp.max)}°</div>
-                 <div class="w-1/5 text-right text-sm opacity-80">
-                   ${rainAmount > 0 ? rainAmount + 'mm' : '--'} ${pop>0?`(${pop}%)`:''}
-                 </div>
-               </div>`;
-            });
-            dl.innerHTML = dailyHTML;
-        }
-
-        const precipAmt = curr.rain?.['1h'] || curr.snow?.['1h'] || 0;
-        document.getElementById('precip-now').textContent = `${precipAmt > 0 && precipAmt < 1 ? '>0' : Math.round(precipAmt)} mm`;
-        document.getElementById('precip-chance').textContent = `${Math.round((weather.hourly?.[0]?.pop || 0) * 100)}% chance`;
-
-        document.getElementById('humidity-value').textContent = `${curr.humidity}%`;
-        document.getElementById('humidity-status').textContent = curr.humidity < 30 ? 'Dry' : curr.humidity > 70 ? 'Humid' : curr.humidity > 60 ? 'Muggy' : 'Comfortable';
-
-        const speedMPH = Math.round(curr.wind_speed * 2.237);
-        document.getElementById('wind-speed').textContent = state.unit === 'F' ? `${speedMPH} mph` : `${Math.round(speedMPH * 1.609)} km/h`;
-        document.getElementById('wind-direction').textContent = windDegToCompass(curr.wind_deg);
-
-        const uv = curr.uvi || 0;
-        document.getElementById('uv-value').textContent = uv.toFixed(0);
-        const uvStatus = uv < 3 ? 'Low' : uv < 6 ? 'Moderate' : uv < 8 ? 'High' : uv < 11 ? 'Very High' : 'Extreme';
-        document.getElementById('uv-status').textContent = uvStatus;
-        document.getElementById('uv-bar').style.width = Math.min(100, uv * 8) + '%';
-        document.getElementById('uv-bar').style.backgroundColor = uv < 3 ? '#4caf50' : uv < 6 ? '#ffeb3b' : uv < 8 ? '#ff9800' : uv < 11 ? '#f44336' : '#b71c1c';
-
-        const visM = curr.visibility || 10000;
-        const visMiles = (visM / 1609.34).toFixed(1);
-        document.getElementById('visibility-value').textContent = state.unit === 'F' ? `${visMiles} mi` : `${(visM/1000).toFixed(1)} km`;
-        document.getElementById('visibility-status').textContent = visMiles > 6 ? 'Excellent' : visMiles < 3 ? 'Poor' : 'Moderate';
-
-        document.getElementById('pressure-value').textContent = `${curr.pressure} hPa`;
-        document.getElementById('pressure-status').textContent = curr.pressure > 1022 ? 'High' : curr.pressure < 1000 ? 'Low' : 'Normal';
-
-        document.getElementById('sunrise').textContent = formatDate(curr.sunrise);
-        document.getElementById('sunset').textContent = formatDate(curr.sunset);
-        if(weather.daily) {
-            document.getElementById('moon-rise').textContent = formatDate(weather.daily[0].moonrise);
-            document.getElementById('moon-set').textContent = formatDate(weather.daily[0].moonset);
-            document.getElementById('moon-phase').textContent = getMoonPhase(weather.daily[0].moon_phase);
-            const mp = weather.daily[0].moon_phase;
-            const illum = mp <= 0.5 ? mp * 2 : (1 - mp) * 2;
-            document.getElementById('moon-illum').textContent = `Illumination: ${(illum * 100).toFixed(0)}%`;
-        }
-
-        // Keep chart synced if visible
-        if (!document.getElementById('view-history').classList.contains('hidden')) {
-            renderHistoryChart(weatherDataCache);
-        }
-    }
-
-    // --- STREAMING_CHUNK:Interactive Logic & UI Updates ---
-    document.querySelectorAll('.loc-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.loc-btn').forEach(b => b.classList.remove('active'));
-        const targetBtn = e.currentTarget;
-        targetBtn.classList.add('active');
-
-        state.location = targetBtn.getAttribute('data-loc');
+    document.querySelectorAll('.loc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.location = btn.getAttribute('data-loc');
         localStorage.setItem('weather_loc', state.location);
+        document.querySelectorAll('.loc-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-loc') === state.location));
         fetchWeather();
+        if (leafletMapInstance) recenterRadar();
       });
     });
 
-    document.querySelectorAll('.loc-btn').forEach(btn => {
-        if(btn.getAttribute('data-loc') === state.location) {
-            btn.classList.add('active');
+    // --- Fetch & Cache ---
+    async function fetchWeather() {
+      const cacheKey = `${CACHE_KEY_PREFIX}${state.location}`;
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('error').classList.add('hidden');
+
+      try {
+        const res = await fetch(`${API_BASE}?location=${encodeURIComponent(state.location)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const locData = payload?.locations?.[state.location];
+        if (!locData?.current) throw new Error('Invalid location payload');
+
+        const normalized = { timestamp: payload.timestamp || Date.now(), weather: locData };
+        localStorage.setItem(cacheKey, JSON.stringify(normalized));
+        weatherDataCache = normalized;
+        isCachedData = false;
+        hideConnectivityPopup();
+
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('weather-app').classList.remove('hidden');
+        document.getElementById('data-unavailable').classList.add('hidden');
+        renderDashboard(normalized);
+      } catch (err) {
+        console.warn('Weather fetch failed:', err);
+        const cachedRaw = localStorage.getItem(cacheKey);
+        document.getElementById('loading').classList.add('hidden');
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          weatherDataCache = cached;
+          isCachedData = true;
+          document.getElementById('weather-app').classList.remove('hidden');
+          document.getElementById('data-unavailable').classList.add('hidden');
+          renderDashboard(cached);
+          showConnectivityPopup(!navigator.onLine ? 'You are offline' : 'Live API unreachable', 'Showing your last cached weather snapshot.', !navigator.onLine);
         } else {
-            btn.classList.remove('active');
+          document.getElementById('error').classList.remove('hidden');
         }
-    });
-
-    document.getElementById('unit-c').addEventListener('click', () => { setUnit('C'); });
-    document.getElementById('unit-f').addEventListener('click', () => { setUnit('F'); });
-
-    function setUnit(u) {
-        state.unit = u;
-        localStorage.setItem('weather_unit', u);
-        updateUnitUI();
-        if (weatherDataCache) renderDashboard(weatherDataCache);
+      }
     }
 
-    function updateUnitUI() {
-        const cBtn = document.getElementById('unit-c');
-        const fBtn = document.getElementById('unit-f');
-        if (state.unit === 'C') {
-            cBtn.classList.add('bg-[var(--sec)]', 'text-gray-900');
-            cBtn.classList.remove('text-white/60');
-            fBtn.classList.add('text-white/60');
-            fBtn.classList.remove('bg-[var(--sec)]', 'text-gray-900');
-        } else {
-            fBtn.classList.add('bg-[var(--sec)]', 'text-gray-900');
-            fBtn.classList.remove('text-white/60');
-            cBtn.classList.add('text-white/60');
-            cBtn.classList.remove('bg-[var(--sec)]', 'text-gray-900');
-        }
+    // --- Minutely Analysis ---
+    function analyzeMinutely(minutely = []) {
+      const slices = minutely.slice(0, 60);
+      const values = slices.map((m) => Number(m.precipitation || 0));
+      const maxVal = values.length ? Math.max(...values) : 0;
+      const hasPrecip = maxVal > 0;
+
+      const firstRainIdx = values.findIndex((v) => v > 0);
+      let dryAgainIdx = -1;
+      if (firstRainIdx === 0) dryAgainIdx = values.findIndex((v) => v === 0);
+
+      let headline = 'Dry for the next 60 minutes';
+      let detail = 'No rain, snow, sleet, or showers expected.';
+      if (firstRainIdx === 0) {
+        headline = dryAgainIdx > 0 ? `Precipitation likely to ease in ~${dryAgainIdx} min` : 'Precipitation continuing for the next 60 min';
+        detail = dryAgainIdx > 0 ? `Expected to clear around ${formatClock(slices[dryAgainIdx]?.dt)}.` : 'Active precipitation across the hour.';
+      } else if (firstRainIdx > 0) {
+        headline = `Precipitation expected to start in ~${firstRainIdx} min`;
+        detail = `First measurable reading around ${formatClock(slices[firstRainIdx]?.dt)}.`;
+      }
+
+      const windowSum = (start, end) => values.slice(start, end).reduce((a, b) => a + b, 0);
+      const windows = [
+        { label: '0–15m', total: windowSum(0, 15) },
+        { label: '15–30m', total: windowSum(15, 30) },
+        { label: '30–60m', total: windowSum(30, 60) }
+      ];
+
+      return { slices, values, maxVal, hasPrecip, headline, detail, windows };
     }
 
-    // --- STREAMING_CHUNK:Chart and Map Implementations ---
-    function renderHistoryChart(data) {
-        if (!data || !data.weather || !data.weather.daily || data.weather.daily.length === 0) return;
-        const ctx = document.getElementById('historyChart').getContext('2d');
-        
-        const historyData = data.weather.daily.slice(0, 8);
-        const labels = historyData.map((d, i) => i === 0 ? 'Today' : new Date(d.dt * 1000).toLocaleDateString(undefined, {weekday: 'short'}));
-        const maxTemps = historyData.map(d => convertTemp(d.temp.max));
-        const minTemps = historyData.map(d => convertTemp(d.temp.min));
+    function renderRainBannerChart(slices, values) {
+      if (rainBannerChartInstance) rainBannerChartInstance.destroy();
+      const ctx = document.getElementById('rainBannerChart').getContext('2d');
+      const labels = slices.map((m) => formatClock(m.dt));
 
-        if (historyChartInstance) historyChartInstance.destroy();
-
-        historyChartInstance = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [
-                    {
-                        label: 'High Temp',
-                        data: maxTemps,
-                        borderColor: '#f87171',
-                        backgroundColor: 'rgba(248, 113, 113, 0.2)',
-                        tension: 0.4,
-                        fill: true
-                    },
-                    {
-                        label: 'Low Temp',
-                        data: minTemps,
-                        borderColor: '#60a5fa',
-                        backgroundColor: 'rgba(96, 165, 250, 0.2)',
-                        tension: 0.4,
-                        fill: true
-                    }
-                ]
+      rainBannerChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Precip (mm/h)',
+            data: values,
+            backgroundColor: 'rgba(56, 189, 248, 0.85)',
+            borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              ticks: {
+                color: 'rgba(255,255,255,0.75)',
+                autoSkip: false,
+                maxRotation: 0,
+                callback: (val, idx) => (idx === 0 || idx === 15 || idx === 30 || idx === 45 || idx === slices.length - 1 ? labels[idx] : '')
+              },
+              grid: { display: false }
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                color: '#ffffff',
-                plugins: {
-                    legend: { labels: { color: 'rgba(255,255,255,0.7)' } }
-                },
-                scales: {
-                    x: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.1)' } },
-                    y: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.1)' } }
-                }
+            y: {
+              beginAtZero: true,
+              ticks: { color: 'rgba(255,255,255,0.7)' },
+              grid: { color: 'rgba(255,255,255,0.1)' }
             }
-        });
+          }
+        }
+      });
+    }
+
+    // --- Render Dashboard ---
+    function renderDashboard({ timestamp, weather }) {
+      const curr = weather.current;
+      const locMeta = LOC_COORDS[state.location] || LOC_COORDS.upper_haugh;
+
+      document.getElementById('display-location').textContent = locMeta.name;
+      document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-GB', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      const badge = document.getElementById('freshness-badge');
+      badge.textContent = isCachedData ? 'Cached' : 'Live';
+      badge.className = isCachedData
+        ? 'px-3 py-1 rounded-full font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30'
+        : 'px-3 py-1 rounded-full font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+
+      const tsDate = new Date(timestamp || (curr.dt * 1000));
+      document.getElementById('last-updated').textContent = `Updated: ${tsDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+
+      document.getElementById('current-temp').textContent = `${convertTemp(curr.temp)}°`;
+      document.getElementById('weather-description').textContent = curr.weather?.[0]?.description || '--';
+      document.getElementById('feels-like').textContent = `Feels like: ${convertTemp(curr.feels_like)}°`;
+
+      // Minutely + Conditional Rain Banner
+      const minAnalysis = analyzeMinutely(weather.minutely || []);
+      const currRaining = Boolean(curr.rain?.['1h'] || curr.snow?.['1h'] || minAnalysis.hasPrecip);
+
+      const rainBanner = document.getElementById('rain-alert-banner');
+      if (currRaining) {
+        rainBanner.classList.remove('hidden');
+        document.getElementById('rain-banner-title').textContent = minAnalysis.headline;
+        document.getElementById('rain-banner-summary').textContent = minAnalysis.detail;
+        document.getElementById('rain-banner-peak').textContent = `Peak: ${minAnalysis.maxVal.toFixed(2)} mm/h`;
+        renderRainBannerChart(minAnalysis.slices, minAnalysis.values);
+      } else {
+        rainBanner.classList.add('hidden');
+        if (rainBannerChartInstance) {
+          rainBannerChartInstance.destroy();
+          rainBannerChartInstance = null;
+        }
+      }
+
+      // Adapted Next 60 Minutes card (windows, no duplicate chart)
+      document.getElementById('minutely-badge').textContent = minAnalysis.hasPrecip ? `Peak ${minAnalysis.maxVal.toFixed(2)} mm` : 'Dry';
+      document.getElementById('minutely-headline').textContent = minAnalysis.headline;
+      document.getElementById('minutely-windows').innerHTML = minAnalysis.windows.map((w) => {
+        const active = w.total > 0;
+        return `
+          <div class="rounded-xl p-2.5 border ${active ? 'border-sky-300/40 bg-sky-500/15' : 'border-white/10 bg-black/20'}">
+            <p class="text-[11px] uppercase tracking-wider text-white/60">${w.label}</p>
+            <p class="text-sm font-bold mt-0.5 ${active ? 'text-sky-200' : 'text-emerald-200'}">${active ? `${w.total.toFixed(2)} mm` : 'Dry'}</p>
+          </div>`;
+      }).join('');
+
+      // Hourly Forecast (only show % + Chance when >= 1%)
+      document.getElementById('hourly-summary').textContent = weather.daily?.[0]?.summary || 'Typical conditions for the area.';
+      const hourlyEl = document.getElementById('hourly-forecast');
+      hourlyEl.innerHTML = (weather.hourly || []).slice(0, 24).map((h, i) => {
+        const t = i === 0 ? { time: 'Now', ampm: '' } : formatTimeParts(h.dt);
+        const popPct = Math.round((h.pop || 0) * 100);
+        const popBlock = popPct >= 1
+          ? `<span class="text-[11px] text-sky-300 font-semibold mt-1 leading-tight">${popPct}%<br><span class="text-[10px] text-sky-200/80 font-normal">Chance</span></span>`
+          : '';
+        return `
+          <div class="flex flex-col items-center min-w-[78px] p-2.5 rounded-xl hover:bg-white/5 shrink-0">
+            <div class="hourly-time"><span class="time">${t.time}</span><span class="ampm">${t.ampm}</span></div>
+            <i class="fa-solid ${getIconClass(h.weather?.[0]?.id)} text-2xl my-2"></i>
+            <span class="font-bold text-lg">${convertTemp(h.temp)}°</span>
+            <span class="text-[11px] text-white/75 capitalize">${h.weather?.[0]?.main || ''}</span>
+            ${popBlock}
+          </div>`;
+      }).join('');
+
+      // Daily Forecast
+      const dailyEl = document.getElementById('daily-forecast');
+      dailyEl.innerHTML = (weather.daily || []).slice(0, 8).map((d, i) => {
+        const day = i === 0 ? 'Today' : new Date(d.dt * 1000).toLocaleDateString('en-GB', { weekday: 'short' });
+        const pop = Math.round((d.pop || 0) * 100);
+        const rain = d.rain ? `${d.rain.toFixed(1)}mm` : '';
+        const snow = d.snow ? `${d.snow.toFixed(1)}cm snow` : '';
+        const precipText = [rain, snow].filter(Boolean).join(' · ') || (pop >= 1 ? `${pop}%` : '--');
+        return `
+          <div class="flex justify-between items-center px-2 py-2.5 rounded-xl hover:bg-white/5 text-sm">
+            <div class="w-2/5 flex items-center gap-2.5 font-medium">
+              <i class="fa-solid ${getIconClass(d.weather?.[0]?.id)} w-5 text-center"></i>
+              <span>${day}</span>
+            </div>
+            <div class="w-1/6 text-center text-white/65">${convertTemp(d.temp?.min)}°</div>
+            <div class="w-1/6 text-center font-bold">${convertTemp(d.temp?.max)}°</div>
+            <div class="w-1/4 text-right text-xs text-sky-200">${precipText}</div>
+          </div>`;
+      }).join('');
+
+      // Details
+      const precipAmt = curr.rain?.['1h'] || curr.snow?.['1h'] || 0;
+      document.getElementById('precip-now').textContent = `${precipAmt.toFixed(1)} mm`;
+      document.getElementById('precip-chance').textContent = `${Math.round((weather.hourly?.[0]?.pop || 0) * 100)}% chance`;
+
+      document.getElementById('humidity-value').textContent = `${curr.humidity ?? '--'}%`;
+      document.getElementById('dew-point-value').textContent = `Dew point: ${convertTemp(curr.dew_point)}°`;
+
+      document.getElementById('wind-speed').textContent = `${msToSpeed(curr.wind_speed)} ${speedLabel()}`;
+      document.getElementById('wind-direction').textContent = `${windDegToCompass(curr.wind_deg)} · Gusts ${msToSpeed(curr.wind_gust)} ${speedLabel()}`;
+
+      const clouds = curr.clouds ?? 0;
+      document.getElementById('clouds-value').textContent = `${clouds}%`;
+      document.getElementById('clouds-status').textContent = clouds >= 85 ? 'Overcast' : clouds >= 50 ? 'Broken/Partly' : 'Clear/Scattered';
+
+      const uv = curr.uvi || 0;
+      document.getElementById('uv-value').textContent = uv.toFixed(1);
+      const uvMeta = uv < 3 ? ['Low', '#4ade80', 'No protection needed.']
+        : uv < 6 ? ['Moderate', '#facc15', 'Sunglasses helpful outdoors.']
+        : uv < 8 ? ['High', '#fb923c', 'SPF 30+ and shade around midday.']
+        : ['Very High', '#f87171', 'Extra sun protection required.'];
+      document.getElementById('uv-status').textContent = uvMeta[0];
+      const uvBar = document.getElementById('uv-bar');
+      uvBar.style.width = `${Math.min(100, (uv / 11) * 100)}%`;
+      uvBar.style.backgroundColor = uvMeta[1];
+      document.getElementById('uv-advice').textContent = uvMeta[2];
+
+      document.getElementById('visibility-value').textContent = formatDistFromMeters(curr.visibility);
+      const visKm = (curr.visibility || 10000) / 1000;
+      document.getElementById('visibility-status').textContent = visKm >= 10 ? 'Clear' : visKm >= 4 ? 'Moderate' : 'Mist/Haze';
+
+      const pressure = curr.pressure ?? 0;
+      document.getElementById('pressure-value').textContent = `${pressure} hPa`;
+      document.getElementById('pressure-status').textContent = pressure > 1022 ? 'High' : pressure < 1000 ? 'Low' : 'Normal';
+
+      document.getElementById('sunrise').textContent = formatClock(curr.sunrise);
+      document.getElementById('sunset').textContent = formatClock(curr.sunset);
+      const d0 = weather.daily?.[0];
+      if (d0) {
+        document.getElementById('moon-rise').textContent = formatClock(d0.moonrise);
+        document.getElementById('moon-set').textContent = formatClock(d0.moonset);
+        document.getElementById('moon-phase').textContent = getMoonPhase(d0.moon_phase);
+        const mp = d0.moon_phase ?? 0;
+        const illum = mp <= 0.5 ? mp * 2 : (1 - mp) * 2;
+        document.getElementById('moon-illum').textContent = `(${(illum * 100).toFixed(0)}%)`;
+      }
+    }
+
+    // --- Radar Map ---
+    function recenterRadar() {
+      if (!leafletMapInstance) return;
+      const loc = LOC_COORDS[state.location] || LOC_COORDS.upper_haugh;
+      leafletMapInstance.setView([loc.lat, loc.lon], 10);
     }
 
     async function initRadarMap() {
-        if (!leafletMapInstance) {
-            leafletMapInstance = L.map('radar-map').setView([54.5, -2.5], 6);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_2yuc_1_750cab16d8bc76d62dae3303', {
-                attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-                subdomains: 'abcd',
-                maxZoom: 20
-            }).addTo(leafletMapInstance);
-        }
+      const loc = LOC_COORDS[state.location] || LOC_COORDS.upper_haugh;
+      if (!leafletMapInstance) {
+        leafletMapInstance = L.map('radar-map', { maxZoom: 18 }).setView([loc.lat, loc.lon], 10);
+        const cartoUrl = CARTO_API_KEY && CARTO_API_KEY !== 'YOUR_CARTO_API_KEY'
+          ? `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_API_KEY)}`
+          : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
 
-        setTimeout(() => { leafletMapInstance.invalidateSize(); }, 200);
+        L.tileLayer(cartoUrl, {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20
+        }).addTo(leafletMapInstance);
 
-        try {
-            const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
-            const data = await res.json();
-            const latestTimestamp = data.radar.past[data.radar.past.length - 1].time;
-            
-            if(radarLayer) leafletMapInstance.removeLayer(radarLayer);
-            
-            radarLayer = L.tileLayer(`https://tilecache.rainviewer.com/v2/radar/${latestTimestamp}/256/{z}/{x}/{y}/2/1_1.png`, {
-                opacity: 0.7,
-                attribution: '&copy; RainViewer'
-            }).addTo(leafletMapInstance);
+        leafletMapInstance.on('zoomend', () => {
+          const z = leafletMapInstance.getZoom();
+          document.getElementById('radar-zoom-note').textContent = z > 7
+            ? `Zoom z${z}: CARTO map is sharp, but RainViewer radar tiles are upscaled past native z7.`
+            : `Zoom z${z}: Native radar coverage.`;
+        });
+      }
+      setTimeout(() => leafletMapInstance.invalidateSize(), 150);
 
-        } catch (error) {
-            console.error("Failed to load radar layer:", error);
-        }
+      try {
+        const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+        const data = await res.json();
+        const host = data.host || 'https://tilecache.rainviewer.com';
+        radarFrames = [
+          ...(data.radar?.past || []).map((f) => ({ ...f, kind: 'Past' })),
+          ...(data.radar?.nowcast || []).map((f) => ({ ...f, kind: 'Forecast' }))
+        ];
+
+        radarLayers.forEach((layer) => leafletMapInstance.removeLayer(layer));
+        radarLayers = radarFrames.map((f) =>
+          L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+            opacity: 0,
+            maxNativeZoom: 7,
+            maxZoom: 18,
+            attribution: '&copy; RainViewer'
+          }).addTo(leafletMapInstance)
+        );
+
+        const scrubber = document.getElementById('radar-scrubber');
+        scrubber.max = Math.max(0, radarFrames.length - 1);
+        radarIndex = Math.max(0, (data.radar?.past?.length || 1) - 1);
+        setRadarFrame(radarIndex);
+      } catch (err) {
+        console.error('Radar load error:', err);
+      }
     }
 
-    window.onload = fetchWeather;
+    function setRadarFrame(idx) {
+      if (!radarLayers.length) return;
+      radarIndex = Math.max(0, Math.min(idx, radarLayers.length - 1));
+      radarLayers.forEach((layer, i) => layer.setOpacity(i === radarIndex ? 0.72 : 0));
+      document.getElementById('radar-scrubber').value = String(radarIndex);
+      const f = radarFrames[radarIndex];
+      document.getElementById('radar-frame-label').textContent = `${f.kind} · ${formatClock(f.time)}`;
+    }
+
+    document.getElementById('radar-scrubber').addEventListener('input', (e) => {
+      stopRadarPlayback();
+      setRadarFrame(Number(e.target.value));
+    });
+
+    function stopRadarPlayback() {
+      if (radarTimer) { clearInterval(radarTimer); radarTimer = null; }
+      document.getElementById('radar-play-btn').innerHTML = '<i class="fa-solid fa-play mr-1"></i>Play';
+    }
+
+    document.getElementById('radar-play-btn').addEventListener('click', () => {
+      if (radarTimer) { stopRadarPlayback(); return; }
+      document.getElementById('radar-play-btn').innerHTML = '<i class="fa-solid fa-pause mr-1"></i>Pause';
+      radarTimer = setInterval(() => setRadarFrame((radarIndex + 1) % Math.max(1, radarFrames.length)), 650);
+    });
+    document.getElementById('radar-center-btn').addEventListener('click', recenterRadar);
+
+    document.querySelectorAll('.loc-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-loc') === state.location));
+    fetchWeather();
   </script>
 </body>
 </html>

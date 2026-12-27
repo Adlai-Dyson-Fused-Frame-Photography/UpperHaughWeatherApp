@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Upper Haugh Weather",
+  "short_name": "UH Weather",
+  "scope": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#1e374d",
+  "description": "Local weather forecasts, 60-minute rain radar, and live conditions for Upper Haugh and Rotherham.",
+  "icons": [
+    {
+      "src": "https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-eu.fusedframe.co.uk/services/upperhaugh-weather-app/logos/squarefavicon-transparent.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
